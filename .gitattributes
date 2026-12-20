@@ -1,3 +1,2 @@
-# Include R coursework and SQL queries in the language breakdown.
-*.Rmd linguist-language=R linguist-detectable
-*.sql linguist-language=SQL linguist-detectable
+# Count the standalone R scripts and SQL queries. Keep reports as R Markdown.
+*.sql linguist-detectable
