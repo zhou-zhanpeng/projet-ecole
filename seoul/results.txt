@@ -1,0 +1,5 @@
+day hour records
+service hours zero_hours mean_rentals
+No 295 295 0.0
+Yes 8465 0 729.16
+All 8760 295 704.6

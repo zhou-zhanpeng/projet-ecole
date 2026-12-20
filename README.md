@@ -1,2 +1,3 @@
-# projet-ecole
-Projet d’école — Seoul Bike Demand · R &amp; SQL
+# Projet d’école
+
+[Seoul Bike Demand](seoul/) — Statistical analysis of hourly bike rentals in R and SQL.

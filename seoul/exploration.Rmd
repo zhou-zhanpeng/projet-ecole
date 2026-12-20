@@ -1,0 +1,755 @@
+---
+title: "Seoul Bike Demand — Exploratory Analysis"
+author: "Zhanpeng Zhou"
+date: "March 2025"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+
+# Introduction
+
+To begin my report, I shall describe the dataset that I had chosen. 
+"Seoul Bike Sharing Demand" is the name of the dataset, it concerns the demand 
+for the bike share service in comparison with the hour of the day as well as 
+secondary factors (weather, seasons. etc.). 
+
+The key variables are: The Number of Bikes Rented and the Hour, the other 
+factors are Temperature (°C), Humidity (%), Wind Speed (m/s), Visibility (10m), 
+Dew Point Temperature (°C), Solar Radiation (mj/m2), Rainfall (mm), 
+Snowfall (cm). The categorical factors are: Seasons, Holiday, Function Day, 
+Date, and Hour (according to my interpretation).
+
+The insights that I can gain are all that concerns the bike share service in
+Seoul, of the which are: what are the most popular hours for this service? 
+How much does the weather affect the service? Is this service still popular 
+during non working days? 
+
+```{r import and cleaning, include = FALSE}
+
+#I had installed janitor to clean the names in the data set
+#There are some special symboles that needed to be removes, such as °C.
+
+library(janitor)
+
+données <- read.csv("data/rentals.csv", check.names = F) 
+#check.names = F to ignore the symbols found in the data.
+
+données <- clean_names(données)
+#removes unwanted symbols
+
+```
+
+# Summary Statistics
+Here are the first 24 hours recorded
+
+```{r head}
+
+head(données, n = 24) #to analyse the first 24 hours recorded 
+
+```
+
+Here is the structure
+
+```{r structure}
+
+str(données) #view the structure
+dim(données) #gives the dimension: length, columns
+sum(is.na(données))
+#we use is.na to analyse the missing values in the data frame 
+#we apply sum() to give us the number of missing values
+invisible(na.omit(données)) #remove unwanted values
+#invisible to hide the results
+
+```
+
+i have hidden the results of summary(données) as we would have far too results
+printed, therefore it is hidden with results='hide'
+
+```{r summary-statistics, results='hide'}
+
+summary(données)
+
+#give the summary statistics per column
+#However, I wish to not show to summary as there are 8760 rows
+#Which is not appropriate for a short analysis.
+
+``` 
+
+```{r variances}
+
+#We may calculate the variances for the values that are numeric, 
+#excluding date and hour. Variance is not given by the function sum().
+
+library(gridExtra)
+
+v1 <- var(données$rented_bike_count)
+v2 <- var(données$temperature_c)
+v3 <- var(données$humidity_percent)
+v4<- var(données$wind_speed_m_s)
+v5 <- var(données$visibility_10m)
+v6 <- var(données$dew_point_temperature_c)
+v7 <- var(données$solar_radiation_mj_m2)
+v8 <- var(données$rainfall_mm)
+v9 <- var(données$snowfall_cm)
+
+#I had used cat() instead of simply printing out a data.frame(), 
+#the reason is that I wanted to try something new from lab 1. 
+
+cat("Here are the variations: ", "\n" , "\nRented Bike count: ", v1, "\nTemperature (°C): ",  v2, "\nHumidity (%): " , v3, "\nWind Speed (m/s): ", v4, "\nVisibility (10m): ", v5, "\nDew Point Temperature (°C): ", v6,"\nSolar Radiation (mj/m2): ", v7, "\nRainfall (mm)", v8,"\nSnowfall (cm)", v9)
+
+```
+
+```{r standard deviation}
+
+#A separate chunk to calculate the standard deviation of only 
+#the numerical values in the data set
+
+sd1 <- sd(données$rented_bike_count)
+sd2 <- sd(données$temperature_c)
+sd3 <- sd(données$humidity_percent)
+sd4 <- sd(données$wind_speed_m_s)
+sd5 <- sd(données$visibility_10m)
+sd6 <- sd(données$dew_point_temperature_c)
+sd7 <- sd(données$solar_radiation_mj_m2)
+sd8 <- sd(données$rainfall_mm)
+sd9 <- sd(données$snowfall_cm)
+
+cat("Here are the Standard Deviations: ", "\n" , "\nRented Bike count: ", sd1, "\nTemperature (°C): ",  sd2, "\nHumidity (%): " , sd3, "\nWind Speed (m/s): ", sd4, "\nVisibility (10m): ", sd5, "\nDew Point Temperature (°C): ", sd6,"\nSolar Radiation (mj/m2): ", sd7, "\nRainfall (mm)", sd8,"\nSnowfall (cm)", sd9)
+
+```
+
+I had hidden the results that used as.factor() as I do not wish to print 
+all the results.
+
+```{r asfactors, results='hide'}
+
+as.factor(données$hour)
+#I consider hour as a factor in this database, as we are analyzing the 
+#rented bikes per hour. The other factors are obvious to consider as factors
+as.factor(données$seasons) 
+as.factor(données$holiday)
+as.factor(données$functioning_day)
+as.factor(données$date)
+
+``` 
+
+
+# Exploratory Data Analysis and Data Visualization
+
+Here are the correlations; There is a natural approach, we see if there 
+is a correlation with the number of bikes rented and secondary factors. I 
+believe that it would be interesting to temporarily use hour as a numerical 
+value here.
+
+```{r correlations}
+
+numhour <- as.numeric(données$hour)
+
+co1 <- cor(données$rented_bike_count, numhour)
+co2 <- cor(données$rented_bike_count, données$temperature_c)
+co3 <- cor(données$rented_bike_count, données$humidity_percent)
+co4 <- cor(données$rented_bike_count, données$wind_speed_m_s)
+co5 <- cor(données$rented_bike_count, données$dew_point_temperature_c)
+co6 <- cor(données$rented_bike_count, données$solar_radiation_mj_m2)
+co7 <- cor(données$rented_bike_count, données$rainfall_mm)
+co8 <- cor(données$rented_bike_count, données$snowfall_cm)
+
+cat("We test the correlation between the numerical values and the number of bikes rented: ", "\n", "\nHour: ", co1, "\nTemperature (°C): ", co2, "\nHumidity (%): ", co3, "\nWind Speed (m/s): ", co4, "\nDew Point Temperature (°C): ", co5, "\nSolar Radiation (mj/m2): ", co6, "\nRainfall (mm): ", co7, "\nSnowfall(cm): ", co8)
+
+données$hour <- as.factor(données$hour) #return hour to a factor
+
+```
+
+These are the variables that have a moderate positive correlation with the 
+number of bikes rented: hour, temperature (°C). 
+
+These are the variables that have a weak correlation with the numbers of bikes 
+rented: Wind Speed (m/s), dew point temperature (°C), Solar Radiation (mj/m2).
+
+These are the values that have a weak negative correlation with the number of 
+bikes rented: Humidity(%), Rainfall (mm), Snowfall (cm).
+
+## Categorical Data Visualization
+
+Here are the visualizations for the categorical variables
+
+```{r categorical data analysis}
+
+library(ggplot2)
+
+#This chunk is for visualizing categorical values
+
+ggplot(données, aes(x = seasons)) +
+  geom_bar(fill = "steelblue") +
+  theme_minimal() +
+  labs(title = "Seasons", x = "Seasons", y = "Number of days")
+
+ggplot(données, aes(x = holiday)) +
+  geom_bar(fill = "steelblue") +
+  theme_minimal() +
+  labs(title = "Holidays", x = "Holidays", y = "Number of days")
+
+ggplot(données, aes(x = functioning_day)) +
+  geom_bar(fill = "steelblue") +
+  theme_minimal() +
+  labs(title = "Categorization of working days", x = "Working day", y = "Count")
+
+#I feel that a bar graph of hour and dates are unneeded.
+
+```
+
+There seems to be an near equal amount of observations in every season, 
+the least amount of observations are during the winter.
+
+The majority of observations are during ordinary days of the year, with holidays 
+being obviously rarer.
+
+One of the categorical variables is called "Functioning Day", I had decided to 
+interpret it as the days where the bike system is available. Along with the fact 
+that during non functioning hours, the number of bikes rented is always equal 
+to 0.
+
+## Continuous Data Analysis
+
+Here is the visualization for continuous variables:
+
+```{r continuous data analysis}
+
+library(ggplot2)
+library(gridExtra)
+library(ggpubr)
+
+
+
+h1 <- ggplot(données, aes(x = rented_bike_count)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Rented Bike Count", x = "Number of Bikes Rented", y = "Frequency") + theme_minimal()
+
+h2 <- ggplot(données, aes(x = temperature_c)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Temperature (°C)", x = "Temperature", y = "Count") + theme_minimal()
+
+h3 <- ggplot(données, aes(x = humidity_percent)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Humidity (%)", x = "Humidity", y = "Frequency") + theme_minimal()
+
+h4 <- ggplot(données, aes(x = wind_speed_m_s)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Wind Speed (m/s)", x = "Wind Speed", y = "Frequency") + theme_minimal()
+
+h5 <- ggplot(données, aes(x = visibility_10m)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Visibility (10m)", x = "Visibility", y = "Frequency") + theme_minimal()
+
+h6 <- ggplot(données, aes(x = dew_point_temperature_c)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Dew Point Temperature ", x = "Temperature (°C)", y = "Frequency") + theme_minimal()
+
+h7 <- ggplot(données, aes(x = solar_radiation_mj_m2)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Solar Radiation (Mj/m2)", x = "Solar Radiation", y = "Frequency") + theme_minimal()
+
+h8 <- ggplot(données, aes(x = rainfall_mm)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Rainfall (mm)", x = "Millimetres of rainfall", y = "Frequency") + theme_minimal()
+
+h9 <- ggplot(données, aes(x = snowfall_cm)) +
+  geom_histogram(bins = 20, fill = "steelblue", color = "black") +
+  labs(title = "Snowfall(cm)", x = "Centimetres of snow", y = "Frequency") + theme_minimal()
+
+
+ggarrange(h1, h2, h3, h4, h5, h6, h7, h8, h9, ncol = 2)
+
+```
+
+The numbers of bikes rented per hour seem to fall within the range [0, 1000].  
+Seoul weather is mostly comfortable, sitting perfectly at room temperature 20°C, 
+wonderful for biking. 
+Seoul seems to have a high humidity percentage. 
+Wind speed is mostly light and gentle. 
+Visibility in Seoul is very high. 
+The Dew Point Temperature (°C) seems tolerable. 
+Very little to no solar radiation. 
+The grand majority of observations are during non-raining hours. 
+Similarly, the majority of observations are during non-snowing days.
+
+## Visualization of Scatter Plots
+
+Here is the visualization for the scatter plots; As this database is 
+concerned with the number of bikes rented per hour taking into account the 
+secondary factors that could affect this number. It seems natural to create 
+scatter plots that compare the number of bikes rented with these factors.
+
+```{r scatter plots}
+
+# Scatter plot
+
+#I left hour as a factor
+ggplot(données, aes(x = hour, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count compared to Hour", x = "Hour", y = "Bike Count")
+
+ggplot(données, aes(x = temperature_c, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Temperature (°C)", x = "Temperature", y = "Bike Count")
+
+ggplot(données, aes(x = humidity_percent, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Humidity (%)", x = "Humidity", y = "Bike Count")
+
+ggplot(données, aes(x = wind_speed_m_s, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Wind Speed (m/s)", x = "Wind Speed (m/s)", y = "Bike Count")
+
+ggplot(données, aes(x = visibility_10m, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Visibility (10m)", x = "Visibility", y = "Bike Count")
+
+ggplot(données, aes(x = dew_point_temperature_c, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Dew Point Temperature (°C)", x = "Dew Point Temperature", y = "Bike Count")
+
+ggplot(données, aes(x = solar_radiation_mj_m2, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Solar Radiation (mj/m2)", x = "Solar Radiation", y = "Bike Count")
+
+ggplot(données, aes(x = rainfall_mm, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Rainfall (mm)", x = "Rainfall", y = "Bike Count")
+
+ggplot(données, aes(x = snowfall_cm, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Snowfall(cm)", x = "Functioning days", y = "Bike Count")
+
+ggplot(données, aes(x = seasons, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Seasons", x = "Seasons", y = "Bike Count")
+
+ggplot(données, aes(x = holiday, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Holidays", x = "Holidays", y = "Bike Count")
+
+ggplot(données, aes(x = functioning_day, y = rented_bike_count)) +
+  geom_point(color = "steelblue") +
+  theme_minimal() +
+  labs(title = "Rented Bike Count and Functioning days", x = "Functioning days", y = "Bike Count")
+
+
+```
+
+The majority of bikes rented are during the evening, at 19h, obviously the prime 
+time for a commute after work. 
+
+The majority of bikes are rented when the temperature is warm, at around a 
+comfortable 20°C.
+
+The humidity does not have a lot effect on the number of bikes.
+
+The number of bikes rented drops considerably after 4(m/s), it is unpopular to 
+bike during windy days. 
+
+Visibility does not have a great effect on the number of bikes rented. The 
+majority of days in Seoul have a visibility at 20 000m, therefor a majority of 
+bikes would be rented during these common days of clear visibility.
+
+I apply the same reasoning above to the dew point temperature.
+
+I continue to apply the same reasoning to solar radiation. There seems to be 
+little effect.
+
+For the rainfall, non-zero amount of rainfall has a grand effect on the number 
+of bikes rented, it is obvious that an outdoor way to commute would be unpopular
+during rainy weather.
+
+Snowfall also has a great effect on the number of bikes rented during these 
+hours. However a centimeter of snowfall seems to be tolerated more than a 
+millimeter of rainfall.
+
+Winter is not the season for renting bikes, perhaps the service is not even 
+available during the winter.
+
+Holidays seem to have a moderate effect on the number of bikes rented, the 
+service remains popular during the holidays.
+
+Lastly, for functioning days, it should be obvious that no bikes can be rented 
+when the service is down, except for odd cases which can be found in the 
+scatter plot. Perhaps a bug in the system.
+
+## Boxplots and Outliers
+
+```{r boxplots and outliers}
+
+b1 <- ggplot(données, aes(y = rented_bike_count)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Rented Bike Count", y = "Count") +
+  theme_minimal()
+
+b2 <- ggplot(données, aes(y = temperature_c)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Temperature (°C)", y = "Temperature") +
+  theme_minimal()
+
+b3 <- ggplot(données, aes(y = humidity_percent)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Humidty(%)", y = "Pourcentage") +
+  theme_minimal()
+
+b4 <- ggplot(données, aes(y = wind_speed_m_s)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Wind Speed (m/s)", y = "Wind Speed") +
+  theme_minimal()
+
+b5 <- ggplot(données, aes(y = visibility_10m)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Visibility (10m)", y = "Visibility") +
+  theme_minimal()
+
+b6 <- ggplot(données, aes(y = dew_point_temperature_c)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Dew Point Temperature (°C)", y = "Temperature") +
+  theme_minimal()
+
+b7 <- ggplot(données, aes(y = solar_radiation_mj_m2)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Solar Radiation (mj/m2)", y = "Solar Radiation") +
+  theme_minimal()
+
+b8 <- ggplot(données, aes(y = rainfall_mm)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Rainfall (mm)", y = "Rainfall") +
+  theme_minimal()
+
+b9 <- ggplot(données, aes(y = snowfall_cm)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Snowfall (cm)", y = "Rainfall") +
+  theme_minimal()
+
+#I used the function ggarrange() from ggpubr instead of grid.arrange() 
+#as I wanted to have many pages.
+
+ggarrange( b1, b2, b3, b4, b5, b6, b7, b8, b9, ncol = 2)
+```
+
+The majority of bikes rented are in [0, 1000], the median is at 504.5. However 
+the number of bikes rented may go far beyond 1000, with an upper fence nearing 
+2500. There are only outliers above the upper fence, for the reason that we 
+cannot rent a negative number of bikes. The distribution is not normal.
+
+The Temperature (°C) has no outliers. The weather is predictable and 
+comfortable. As we had found in the summary statistics above. The distribution 
+seems normal
+
+Humidity (%) has no outliers, the distribution seems nearly normal, but tends 
+towards the higher end of the graph.
+
+Wind Speed (m/s) has a few outliers, those being the incredibly windy days. The 
+distribution is not normal as it tends strongly towards the lower part of the 
+graph.
+
+Visibility (10m) has no outliers, the distribution is not normal as it strongly 
+towards the upper part of the graph.
+
+The Dew Point Temperature (°C) has no outliers, the distribution seems to be 
+normal.
+
+Solar Radiation (mj/m2) has some outliers, the distribution is not normal as it 
+is strongly towards the lower parts of the graph.
+
+The Rainfall (mm) has many outliers, the majority of the hours in seoul have no 
+rainfall, so there is no question to why outliers are common.The distribution is 
+not normal.
+
+The same reasoning can be used for Snowfall(cm). The distribution is not normal.
+
+# Statistical Analysis
+
+## The Mean and the Median
+
+```{r mean and median}
+
+#The mean and the median were already given in the summary statistics above, but I assume that it would be wise to compare the two variables directly here as proposed in the document
+
+m1 <- mean(données$rented_bike_count)
+me1 <- median(données$rented_bike_count)
+
+m2 <- mean(données$temperature_c)
+me2 <- median(données$temperature_c)
+
+m3 <- mean(données$humidity_percent)
+me3 <- median(données$humidity_percent)
+
+m4 <- mean(données$wind_speed_m_s)
+me4 <- median(données$wind_speed_m_s)
+
+m5 <- mean(données$visibility_10m)
+me5 <- median(données$visibility_10m)
+
+m6 <- mean(données$dew_point_temperature_c)
+me6 <- median(données$dew_point_temperature_c)
+
+m7 <- mean(données$solar_radiation_mj_m2)
+me7 <- median(données$solar_radiation_mj_m2)
+
+m8 <- mean(données$rainfall_mm)
+me8 <- median(données$rainfall_mm)
+
+m9 <- mean(données$snowfall_cm)
+me9 <- median(données$snowfall_cm)
+
+vector_mean <- c(m1, m2, m3, m4, m5, m6, m7 ,m8, m9)
+
+
+vector_median <- c(me1, me2, me3, me4, me5, me6, me7, me8, me9)
+
+table <- data.frame(MEAN = vector_mean, MEDIAN = vector_median)
+
+rownames(table) <- c("Rented bike count", "Temperature(°C)", "Humidity(%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall(mm)", "Snowfall(cm)" )
+
+print(table)
+
+```
+
+The Number of Bikes Rented has a moderate difference between it's mean and it's 
+median
+
+The Temperature (°C) has very little difference between it's mean and it's 
+median
+
+Humidity(%) has a little difference between it's mean and it's median
+
+Wind Speed (m/s) has a moderate difference between it's mean and it's median
+
+Visibility (10m) has a moderate difference between it's mean and it's median
+
+Dew Point Temperature (°C) has little difference it's mean and it's median
+
+Solar Radiation (mj/m2) has a grand difference between it's mean and it's median
+
+Rainfall(mm) has a grand difference between it's mean and it's median
+
+Snowfall(cm) has a grand difference between it's mean and it's median
+
+## Outliers
+
+```{r outliers}
+#Finally, we create a table for the outliers
+
+out1 <- boxplot.stats(données$rented_bike_count)$out
+out2 <- boxplot.stats(données$temperature_c)$out
+out3 <- boxplot.stats(données$humidity_percent)$out
+out4 <- boxplot.stats(données$wind_speed_m_s)$out
+out5 <- boxplot.stats(données$visibility_10m)$out
+out6 <- boxplot.stats(données$dew_point_temperature_c)$out
+out7 <- boxplot.stats(données$solar_radiation_mj_m2)$out
+out8 <- boxplot.stats(données$rainfall_mm)$out
+out9 <- boxplot.stats(données$snowfall_cm)$out
+
+names_vector <- c("Rented bike count", "Temperature(°C)", "Humidity(%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall(mm)", "Snowfall(cm)")
+
+vector_outliers <- c(length(out1), length(out2), length(out3), length(out4), length(out5), length(out6), length(out7), length(out8), length(out9))
+
+outliers_data <- data.frame("Outlier Count" = vector_outliers)
+
+rownames(outliers_data) <- c("Rented Bike Count", "Temperature (°C)", "Humidity (%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall (mm)", "Snowfall (cm)" )
+
+print(outliers_data)
+```
+I have now counted the number of outliers found in each variable.
+
+Rented Bike Count has a decent amount of outliers
+
+Temperature (°C) has no outliers
+
+Humidity (%) has no outliers
+
+Wind Speed (m/s) has a decent amount of outliers
+
+Visibility (10m) has no outliers
+
+Dew Point Temperature (°C) has no outliers
+
+Solar Radiation (mj/m2) has many outliers
+
+Rainfall(mm) has many outliers
+
+Snowfall (cm) has many outliers
+
+## Skewedness
+
+```{r skewedness}
+
+library(moments)
+
+skew1 <- skewness(données$rented_bike_count)
+skew2 <- skewness(données$temperature_c)
+skew3 <- skewness(données$humidity_percent)
+skew4 <- skewness(données$wind_speed_m_s)
+skew5 <- skewness(données$visibility_10m)
+skew6 <- skewness(données$dew_point_temperature_c)
+skew7 <- skewness(données$solar_radiation_mj_m2)
+skew8 <- skewness(données$rainfall_mm)
+skew9 <- skewness(données$snowfall_cm)
+
+vector_skewedness <- c(skew1, skew2, skew3, skew4, skew5, skew6, skew7, skew8, skew9)
+
+table4 <- data.frame(Skewness = vector_skewedness)
+
+rownames(table4) <- c("Rented Bike Count", "Temperature (°C)", "Humidity (%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall (mm)", "Snowfall (cm)" )
+
+print(table4)
+
+```
+
+Rented Bike Counts is strongly skewed to the right, it has a long right tail.
+
+Temperature (°C) is very weakly skewed to the left, but I may consider it near 
+equal to zero.
+
+Humidity (%) is very weakly skewed to the right, but I may consider it near 
+equal to zero.
+
+Wind Speed (m/s) is skewed to the right.
+
+Visibility (10m) is skewed to the left.
+
+Dew Point Temperature (°C) is skewed weakly to the left, but I may consider it 
+near equal to zero.
+
+Solar Radiation (mj/m2) is very strongly skewed to the right.
+
+Rainfall (mm) is extremely skewed to the right, unsurprising as the hours of the 
+day that see rainfall are rare
+
+Snowfall (cm) is extremely skewed to the right for the same reason as the 
+Rainfall (mm) is skewed to the right.
+
+```{r skewedness analysis}
+
+names_vector <- c("Rented Bike Count", "Temperature (°C)", "Humidity (%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall (mm)", "Snowfall (cm)")
+
+#I am unfamiliar how to determine if something is symmetric
+#so I had decided to compare the skewedness to the value 0.5
+
+#Here is a simple for loop that I learned in my coding classes 
+#that I had decided to apply in this project.
+
+a <- 1
+for (x in names_vector) {
+  if (vector_skewedness[a] > 0.5){
+    print(paste(names_vector[a], "is skewed to the right"))
+  }else if (vector_skewedness[a] < -0.5) {
+    print(paste(names_vector[a], "is skewed to the left "))
+  }
+  else { #it is central
+    print(paste(names_vector[a], "is symmetric" ))
+  }
+  a = a + 1 #To traverse the elements in the vector
+}
+
+```
+```{r comparing variance and standard deviation}
+#As I had already assigned variables to the variance and standard deviation 
+#many lines of code above, I will reuse them to create a data frame
+
+vector_variance <- c(v1, v2, v3, v4, v5, v6, v7, v8, v9)
+vector_standard_deviation <- c(sd1, sd2, sd3, sd4, sd5, sd6, sd7, sd8, sd9)
+
+table2 <- data.frame(Variance = vector_variance, "Standard Deviation" = vector_standard_deviation)
+
+rownames(table2) = c("Rented Bike Count", "Temperature (°C)", "Humidity (%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall (mm)", "Snowfall (cm)" )
+
+print(table2)
+```
+
+Here are the variables with a lot of variance: Rented Bike Count, 
+Temperature (°C), Humidity (%), Visibility (10m), Dew Point Temperature (°C).
+
+Here are the variables with little variance: Wind Speed (m/s), Rainfall (mm), 
+Snowfall (cm)
+
+## Interquartile Range
+
+```{r Interquartile Range}
+
+#Despite the fact that summary(données) could easily give the interquartile 
+#range of all the variables, I had decided to create a block of it's own 
+#so that I may analyze each one carefully
+
+iqr1 <- IQR(données$rented_bike_count)
+iqr2 <- IQR(données$temperature_c)
+iqr3 <- IQR(données$humidity_percent)
+iqr4 <- IQR(données$wind_speed_m_s)
+iqr5 <- IQR(données$visibility_10m)
+iqr6 <- IQR(données$dew_point_temperature_c)
+iqr7 <- IQR(données$solar_radiation_mj_m2)
+iqr8 <- IQR(données$rainfall_mm)
+iqr9 <- IQR(données$snowfall_cm)
+
+vector_iqr <- c(iqr1, iqr2, iqr3, iqr4, iqr5, iqr6, iqr7, iqr8, iqr9)
+
+table3 <- data.frame(IQR = vector_iqr)
+
+rownames(table3) <- c("Rented Bike count", "Temperature (°C)", "Humidity (%)", "Wind Speed (m/s)", "Visibility (10m)", "Dew Point Temperature (°C)", "Solar Radiation (mj/m2)", "Rainfall (mm)", "Snowfall (cm)" )
+
+print(table3)
+```
+
+We analyse the IQR to determine the variability of the data.
+
+Variables with high variability: Rented Bike Count, Temperature (°C), 
+Humidity (%), Visibility (10m), Dew Point Termperature (°C), 
+
+Variables with low variability: Wind Speed (m/s), Solar Radiation (mj/m2), 
+Rainfall (mm), Snowfall (cm).
+
+# Outcome Analysis
+
+I had computed skewedness, during the which I had learned that right skewedness 
+indicates a mean the is generally above the median. Similarly, being 
+left skewed indicates that the mean is generally under the median. If it is 
+nearly symmetric, than the median and the mean are rather close, in fact, nearly
+identical.
+
+I believe that most of the variables here can be used as predictor variables
+for the demand for the bike share service. Hour, Temperature (°C), 
+Humidity (%), Wind Speed (m/s), Visibility (10m), Dew Point Temperature (°C),
+Rainfall (mm), and Snowfall (cm); these can all be used to predict the demand
+which is determined primarily by the number of bikes rented, these variables
+are also independant of the number of bikes rented.
+
+# Conclusion
+
+In what concerns the number of bikes rented, the hour is the most important
+factor. With the most popular times being the morning commute to work and the 
+afternoon commute back. 
+
+Temperature, visibility, dew point temperature, 
+solar radiation, and seasons, do not seem to have a great effect on the service.
+
+Rainfall and Snowfall have the greatest effect on the popularity of the service.
+
+Functioning days have the strongest effect, evidently because it is impossible 
+to rent a bike when the service is down.
+
+Bike sharing seems to still be popular even during non working days.
+Windy days are somewhat unpopular for bike sharing.
+
+These are the conclusions that I had gained from all the charts visualized and 
+data analyzed. 
+
+
+
