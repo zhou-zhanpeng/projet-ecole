@@ -1,0 +1,438 @@
+---
+title: "Project 2 : Statistics Data Analysis Project: Real-World Data Exploration "
+author: "Zhanpeng Zhou"
+date: "`r Sys.time()`"
+fontsize: 11pt 
+geometry: margin=1in
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    extra_dependencies: [xcolor, tcolorbox]
+    highlight: haddock
+    latex_engine: xelatex
+    number_sections: true
+  fig_caption: yes
+urlcolor: blue
+linkcolor: red
+header-includes:
+   - \usepackage{titlesec}
+    \titleformat{\section}
+    {\color{blue}\normalfont\Large\bfseries}
+    {\color{blue}\thesection}{1em}{}
+    \titleformat{\subsection}
+    {\color{blue}\normalfont\Large\bfseries}
+    {\color{blue}\thesubsection}{1em}{}
+---
+
+\definecolor{tcol}{HTML}{0000FF}
+
+\newpage 
+
+
+# Project Overview
+
+This project will involve:
+
+1. Finding and downloading a dataset from brightspace.
+2. Exploring the dataset (checking structure, missing values, data types).
+3. Visualizing categorical and continuous variables.
+4. Perform multiple linear regression, hypothesis testing, model selection and more.
+
+\newpage 
+
+
+
+## Part I:
+
+```{r database}
+
+n <- 400 # Number of observations
+regions <- c("North", "South", "East", "West")
+spending_categories <- c("Food", "Clothing", "Electronics")
+
+data <- data.frame(
+  Region = sample(regions, n, replace = TRUE),
+  Income = rnorm(n, mean = 50000, sd = 10000),
+  Age = sample(20:70, n, replace = TRUE),
+  Spending = rnorm(n, mean = 300, sd = 50),
+  Category = sample(spending_categories, n, replace = TRUE)
+)
+
+```
+
+It seems that this data set is concerned primarily with spending and the categories with which we can compare it; such as : Region, Income, Age, and Category.
+
+```{r data exploration}
+
+head(data, n = 6) #We will analyse the first 6 entries in this dataset
+summary(data) #We will receive a summary of this dataset
+str(data) #We will see the structure of this dataset
+
+
+```
+
+```{r visual data exploration}
+#it would be wise to do a boxplot to compare two variables
+
+library(ggplot2)
+library(ggpubr)
+
+b1 <- ggplot(data, aes(x = Region, y = Spending)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Spending per Region", y = "Spending") +
+  theme_minimal()
+
+b2 <- ggplot(data, aes(x = Region, y = Income)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Income per Region", y = "Income") +
+  theme_minimal()
+
+b3 <- ggplot(data, aes(x = Category, y = Spending)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Spending per Category", y = "Spending") +
+  theme_minimal()
+
+b4 <- ggplot(data, aes(x = Category, y = Income)) +
+  geom_boxplot(fill = "steelblue", color = "black") +
+  labs(title = "Income per Category", y = "Income") +
+  theme_minimal()
+
+ggarrange(b1, b2, b3, b4, ncol = 2)
+
+```
+
+For the regions, it seems that the income in the East has 1 outlier; a high income earner. The south has 1 outlier; a low income earner. For income, the West has the highest median while the south has the lowest. For spending, we can see that the East and South have the most amount of outliers. The west has the highest spending median, with no outliers. 
+
+For the categories, it seems that the people who spend on clothing have the highest income, followed by food, and finally by electronics. Food has one income outlier towards the upper fence. As for spending per category, it is nearly equal for all categories, with a median at around 300. Electronics seem to have the most outliers; there are a few expensive electronics and some cheap ones, apparently. Clothing has 1 outlier towards the lower fence and Food has an outlier towards the upper fence.
+
+```{r normality}
+
+#We would need to use the shapiro-Wilk test
+
+shapiro.test(data$Spending[data$Category == "Food"])
+shapiro.test(data$Spending[data$Category == "Clothing"])
+shapiro.test(data$Spending[data$Category == "Electronics"])
+
+#I had learned that when we create a dataset, we can access certain categories of a variable. In this case with spending, we can access it's categories: Food, Clothing, Electronics. In using data$Spending[], where [] acts as a way to access spending's categories.
+```
+
+The Shapiro-Wilk test states that:
+
+if p-value > 0.05 it is normal
+if p-value < 0.05 it is abnormal
+
+we can see that the level of significance is placed at 5% in this case.
+Luckily, all the p-values obtained is well above 0.05; therefor, they are all normal.
+
+```{r test the variace}
+
+#we apply an f-test to compare the variances between the categories
+
+var.test(data$Spending[data$Category == "Food"], data$Spending[data$Category == "Clothing"])
+
+var.test(data$Spending[data$Category == "Food"], data$Spending[data$Category == "Electronics"])
+
+var.test(data$Spending[data$Category == "Clothing"], data$Spending[data$Category == "Electronics"])
+
+```
+
+We analyze the p-value given, we will have a level of significance at 5%, 
+
+if p-value > 0.05, then the variances have no significant difference
+if p-value <0.05, then the variances have a significant difference
+
+luckily, all of the p-values obtained are much larger than 0.05; therefore, we may assume that there is no significant difference between any categories
+
+
+```{r confidence intervals}
+
+t.test(data$Spending[data$Category == "Food"], data$Spending[data$Category == "Electronics"], var.equal = TRUE, conf.level = 0.90)
+
+t.test(data$Spending[data$Category == "Food"], data$Spending[data$Category == "Clothing"], var.equal = TRUE, conf.level = 0.90)
+
+t.test(data$Spending[data$Category == "Clothing"], data$Spending[data$Category == "Electronics"], var.equal = TRUE, conf.level = 0.90)
+
+```
+These are the confidence intervals at 90% between the categories:
+
+Food and Electronics:
+
+[-16.115286, 5.805013]
+
+Food and Clothing:
+
+[-13.888819, 7.707396]
+
+Clothing and Electronics:
+
+[-13.355216, 9.226366]
+
+## Part II
+
+```{r importation and exploration}
+
+library(readxl) #We use this to read xls files
+
+data2 <- read_excel("sat.xls")
+#It would be wise to do basic data exploration
+head(data2)
+dim(data2)
+str(data2)
+
+```
+
+```{r visualisation 1}
+
+#We are doing the steps in lab 5!
+
+ggplot(data2, aes(x = math_SAT, y = univ_GPA )) +
+  geom_point(aes(color="dodgerblue"))+
+  theme(legend.position="none")+
+  labs( title= "Math SAT Compared to Overall University GPA",
+                  x = "Math SAT", y = "Overall University GPA")
+
+
+ggplot(data2, aes(x = math_SAT, y = univ_GPA)) + geom_boxplot() +
+    labs( title= "Math SAT Compared to Overall University GPA",
+                  x = "Math SAT", y = "Overall University GPA")
+
+
+```
+There are a few outliers towards the bottom, unfortunately.
+
+```{r regression analysis}
+
+#Here is the basic linear regression between the university GPA and the math SAT. Y = univ_GPA (the respondant variable), X = Math_SAT the explicative variable.
+
+model_fit <- lm(formula = univ_GPA ~ math_SAT, data = data2)
+summary(model_fit)
+
+```
+Estimate: gives the estimated values of the regression coefficients.
+
+B0 is the intercept (univ_GPA), it's estimate is: -0.2622924
+B2 is the coefficient associated with math_SAT, it's estimate is: 0.0055132
+
+Multiple R^2: is the statistical measure that indicates the proportion of variance in the dependent variable explained by the model.
+
+  - Values closer to 1 suggest a good model
+  - R^2 closer to 0 implies a bad model
+  
+In this case, multiple R^2 = 0.4393, it is therefore a decent model
+
+In addition, the adjusted R^2 = 0.4338 
+
+a) We do a hypothesis test:
+
+  H0 = B0 = B2 = 0 if p > 0.05
+  H1 = Bi =/= 0 if p < 0.05
+  
+In this case, we can see that the P-value is much smaller than alpha = 0.05, therefor, we reject H0. Math Sat has a great effect on the Overall University GPA. H1 is therefore true.
+
+b) Since we had rejected the null hypothesis, we may conclude that University GPA is linearly related to Math Sat because the p-value is smaller than alpha = 5%. An augmentation of 1 point in Math SAT augments University GPA by 0.0055132 points
+
+the confidence interval will be calculated below the visualization.
+
+```{r visualization of linearity}
+
+library(patchwork) 
+library(gridExtra)
+
+p1<-ggplot(model_fit, aes(sample = rstandard(model_fit))) + 
+    geom_qq() +  stat_qq_line()+ labs(
+  title    = "Normality of residuals",
+  x        = "Theoretical Quantiles",
+  y        = "Sample Quantiles")
+
+p2<- ggplot(data2, aes(x = model_fit$residuals)) +
+    geom_histogram(aes(y = ..density..),bins = 8, fill = 'steelblue', color = 'black') +
+    labs(title = 'Histogram of Residuals', x = 'Residuals', y = 'Frequency')+geom_density(lwd = 1.2, linetype = 2,colour = 2)
+
+p3 <- ggplot(model_fit, aes(.fitted, .resid)) + geom_point() + 
+                  geom_hline(yintercept = 0, color= "darkorange") +
+                  labs( title    = "Fitted versus Residuals",
+                      x        = "Fitted",
+                      y        = "Residuals")
+
+grid.arrange(p1, p2, p3, ncol = 3)
+
+```
+
+According to these graphs, it is reasonable to assume linearity between the University GPA and Math SAT
+
+```{r confidence interval}
+
+confint(model_fit, level = 0.98)
+
+```
+c) The confidence interval for B0 is [-1.169286374, 0.644701548]
+we have -1.170 <= B0 <= 0.645
+
+The confidence interval for B2 is [0.004062876, 0.006963543]
+we have 0.004 <= B2 <= 0.007
+
+```{r visualisation 2}
+
+ggplot(data2, aes(x = high_GPA, y = univ_GPA )) +
+  geom_point(aes(color="dodgerblue"))+
+  theme(legend.position="none")+
+  labs( title= "Math SAT Compared to Overall University GPA",
+                  x = "Math SAT", y = "Overall University GPA")
+
+
+ggplot(data2, aes(x = high_GPA, y = univ_GPA)) + geom_boxplot() +
+    labs( title= "Math SAT Compared to Overall University GPA",
+                  x = "Math SAT", y = "Overall University GPA")
+
+
+```
+
+There are a few outliers towards the bottom, unfortunately.
+
+```{r regression analysis 2}
+
+#We do another simple regression model with: Y = univ_GPA and X = high_GPA
+
+model_fit2 <- lm(formula = univ_GPA ~ high_GPA, data = data2)
+summary(model_fit2)
+
+```
+a) We do a hypothesis test:
+
+  H0 = B0 = B1 = 0 if p > 0.05
+  H1 = Bi =/= 0 if p < 0.05
+  
+In this case, we can see that the P-value is much smaller than alpha = 0.05, therefor, we reject H0. High school GPA has a great effect on the Overall University GPA. H1 is therefore true.
+
+b) Since we had rejected the null hypothesis, we may conclude that University GPA is linearly related to High School GPA because the p-value is smaller than alpha = 5%. An augmentation of 1 point in High School GPA augments University GPA by 0.67483 points
+
+```{r visualization of linearity 2}
+
+library(patchwork) 
+
+p4<-ggplot(model_fit2, aes(sample = rstandard(model_fit))) + 
+    geom_qq() +  stat_qq_line()+ labs(
+  title    = "Normality of residuals",
+  x        = "Theoretical Quantiles",
+  y        = "Sample Quantiles")
+
+#residuals are creating automatically when a dataset is placed in lm().
+#residual = observed value - predicted value, to access: data$residuals
+
+p5<- ggplot(data2, aes(x = model_fit2$residuals)) +
+    geom_histogram(aes(y = ..density..),bins = 8, fill = 'steelblue', color = 'black') +
+    labs(title = 'Histogram of Residuals', x = 'Residuals', y = 'Frequency')+geom_density(lwd = 1.2, linetype = 2,colour = 2)
+
+p6 <- ggplot(model_fit2, aes(.fitted, .resid)) + geom_point() + 
+                  geom_hline(yintercept = 0, color= "darkorange") +
+                  labs( title    = "Fitted versus Residuals",
+                      x        = "Fitted",
+                      y        = "Residuals")
+
+grid.arrange(p4, p5, p6, ncol = 3)
+
+```
+According to these graphs, it is reasonable to assume linearity between the University GPA and High School GPA
+
+```{r confidence interval 2}
+
+confint(model_fit2, level = 0.98)
+
+```
+c) The confidence interval for B0 is [0.7030676, 1.4905789]
+we have 0.703 <= B0 <= 1.490
+
+The confidence interval for B1 is [0.5485876, 0.8010722]
+we have 0.548 <= B1 <= 0.801
+
+```{r comparison of the two models}
+
+summary(model_fit)
+summary(model_fit2)
+```
+
+We must analyze the two models' adjusted R^2.
+
+R^2 of model 1: 0.4338 
+R^2 of model 2: 0.6039 
+
+It is evident that model 2 has a higher adjusted R^2, hence it is the better model for the simple reason that 0.6039 > 0.4338. The higher the R^2 value, the better the fit of the model.
+
+## Part III
+
+
+```{r ggpairs}
+
+library(GGally) #To apply the function ggpairs
+
+ggpairs(data2, columns = c("high_GPA", "math_SAT", "verb_SAT", "comp_GPA",  "univ_GPA" ))
+
+```
+We analyze the correlation between the variables:
+
+The correlation between math_SAT and high_GPA is 0.768, quite strong
+The correlation between verb_SAT and high_GPA is 0.726, quite strong
+The correlation between comp_GPA and high_GPA is 0.791, quite strong
+The correlation between univ_GPA and high_GPA is 0.780, quite strong
+The correlation between verb_SAT and math_SAT is 0.835, extremely strong
+The correlation between comp_GPA and math_SAT is 0.688, strong
+The correlation between univ_GPA and math_SAT is 0.663, strong
+The correlation between comp_GPA and verb_SAT is 0.639, strong
+The correlation between univ_GPA and verb_SAT is 0.650, strong
+The correlation betwwen univ_GPA and comp_GPA is 0.939, extremely strong
+
+```{r multiple linear regression}
+
+#We may apply a linear regression that concerns ever variable. in this case: Y = univ_GPA (the variable respondent), X1 = high_GPA, X2 = math_SAT, X3 = verb_SAT, X4 = comp_GPA.
+
+mult_regression <- lm(formula = univ_GPA ~ high_GPA + math_SAT + verb_SAT + comp_GPA , data = data2)
+
+summary(mult_regression) #give a summary of this simple regression model
+
+```
+The variables with p-values < alpha = 0.05 are significant, according to the p-value test. Oddly enough, comp_GPA and the intercepts are the only predictor that are significant.
+
+The R^2 values are rather high, this model must be very well adapted.
+
+
+```{r multiple confidence intervalles }
+
+confint(mult_regression, level = 0.95)
+```
+We may see that B0 = intercept, B1 = high_GPA, and B4 = comp_GPA
+
+Here are the confidence intervals at a significance of 5%:
+
+B0: [1.890694e-01, 0.9300725532]
+B1: [-3.820616e-02, 0.1823151139]
+B4: [6.597443e-01, 0.8538797738]
+
+
+```{r stepAIC }
+
+library(MASS)
+
+best_model <- stepAIC(mult_regression)
+
+summary(best_model)
+```
+The best model is the model with the lowest AIC value, this can also include negative values. In this case, the last model has the lowest AIC and is therefor the best model. 
+
+We may now compare it to the model in Part 2:
+
+```{r comparing models}
+
+final_model <- lm(formula = univ_GPA ~ verb_SAT + comp_GPA, data = data2)
+
+summary(final_model) #The best model from Part 3
+summary(model_fit2) #The best model from Part 2
+
+```
+
+We must compare the R^2 values from both regression models, we are going to use the adjusted R^2 value:
+
+R^2 of final_model = 0.8839
+R^2 of model_fit2 = 0.6039
+
+It's clear that the model final_model is much better as it's R^2 value is much larger. 0.8839 > 0.6039.
