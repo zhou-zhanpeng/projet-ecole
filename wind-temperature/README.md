@@ -1,12 +1,29 @@
 # U.S. wind generation and surface temperature
 
-How much does each series resemble its own values from a year earlier? This MAT 3379 team project explores trends, seasonality, filtering and stationarity in monthly U.S. data.
+MAT 3379 · University of Ottawa · Winter 2026
 
-## Coursework · University of Ottawa · Winter 2026
+**My contribution (Zhanpeng Zhou)** was limited to Part II, where I worked with the team on forecasting. Part I is included for context.
 
-[Read the team report (PDF)](report.pdf) · Philippe Deslauriers, Samuel Blais, El Mehdi Fimare and Zhanpeng Zhou
+Both reports credit Philippe Deslauriers, Samuel Blais, El Mehdi Fimare and Zhanpeng Zhou.
 
-The [R Markdown draft](Prj1RM.Rmd) covers the initial exploration and differencing. It retains the original author credit. The report includes later work on filtering and stationarity that the draft does not reproduce.
+## Part I — Exploratory analysis
+
+[Team report (PDF)](report.pdf) · [Early R Markdown draft](Prj1RM.Rmd)
+
+The team examined trends, seasonality, filtering and stationarity. The draft covers the initial exploration and differencing only.
+
+## Part II — Forecasting
+
+[Read the forecasting report, including R code (PDF, 37 pages)](part-ii/forecasting.pdf)
+
+Does modelling wind generation and temperature jointly improve one-step-ahead forecasts? We compared a separate ARMA(2,2) model for each differenced series with a bivariate VAR(8). We used the first 80% of the observations for initial training, then expanded the training window as each new observation became available.
+
+| Test-set RMSE | Univariate ARMA(2,2) | Bivariate VAR(8) |
+|---|---:|---:|
+| Differenced wind generation | 3,834.1060 | 4,315.3110 |
+| Differenced temperature | 1.2916 | 1.4585 |
+
+The separate models had lower forecast errors for both series on this test period. Compare models within each row because the series use different units.
 
 ## Calendar and autocorrelation check · December 2026
 

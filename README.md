@@ -4,4 +4,4 @@
 
 [SAT scores and university GPA](sat/) — Hypothesis testing, linear regression and model selection in R.
 
-[Wind generation and surface temperature](wind-temperature/) — Monthly U.S. time series, seasonal differencing and autocorrelation in R.
+[Wind generation and surface temperature](wind-temperature/) — MAT 3379 team project. My contribution was limited to [Part II: Forecasting](wind-temperature/#part-ii--forecasting), comparing ARMA and VAR models in R.
